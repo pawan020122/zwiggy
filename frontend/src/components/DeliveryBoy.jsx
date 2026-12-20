@@ -63,14 +63,18 @@ const totalEarning=todayDeliveries.reduce((sum,d)=>sum + d.count*ratePerDelivery
     }
   }
 
-  const getCurrentOrder=async () => {
-     try {
-      const result=await axios.get(`${serverUrl}/api/order/get-current-order`,{withCredentials:true})
-    setCurrentOrder(result.data)
-    } catch (error) {
-      console.log(error)
-    }
+const getCurrentOrder = async () => {
+  try {
+    const result = await axios.get(
+      `${serverUrl}/api/order/get-current-order`,
+      { withCredentials: true }
+    );
+
+    setCurrentOrder(result.data);
+  } catch (error) {
+    console.log(error.response?.data);
   }
+};
 
 
   const acceptOrder=async (assignmentId) => {
@@ -83,14 +87,17 @@ const totalEarning=todayDeliveries.reduce((sum,d)=>sum + d.count*ratePerDelivery
     }
   }
 
-  useEffect(()=>{
-    socket.on('newAssignment',(data)=>{
-      setAvailableAssignments(prev=>([...prev,data]))
-    })
-    return ()=>{
-      socket.off('newAssignment')
-    }
-  },[socket])
+useEffect(() => {
+  if (!socket) return;
+
+  socket.on("newAssignment", (data) => {
+    setAvailableAssignments((prev) => [...(prev || []), data]);
+  });
+
+  return () => {
+    socket.off("newAssignment");
+  };
+}, [socket]);
   
   const sendOtp=async () => {
     setLoading(true)

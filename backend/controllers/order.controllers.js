@@ -8,10 +8,22 @@ import dotenv from "dotenv"
 import { count } from "console"
 
 dotenv.config()
-let instance = new RazorPay({
-    key_id: process.env.RAZORPAY_KEY_ID,
-    key_secret: process.env.RAZORPAY_KEY_SECRET,
-});
+let instance
+
+const getRazorPayInstance = () => {
+    const key_id = process.env.RAZORPAY_KEY_ID
+    const key_secret = process.env.RAZORPAY_KEY_SECRET
+
+    if (!key_id || !key_secret) {
+        return null
+    }
+
+    if (!instance) {
+        instance = new RazorPay({ key_id, key_secret })
+    }
+
+    return instance
+}
 
 export const placeOrder = async (req, res) => {
     try {
@@ -55,7 +67,14 @@ export const placeOrder = async (req, res) => {
         ))
 
         if (paymentMethod == "online") {
-            const razorOrder = await instance.orders.create({
+            const razorPay = getRazorPayInstance()
+            if (!razorPay) {
+                return res.status(503).json({
+                    message: "Online payments are not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in the backend environment."
+                })
+            }
+
+            const razorOrder = await razorPay.orders.create({
                 amount: Math.round(totalAmount * 100),
                 currency: 'INR',
                 receipt: `receipt_${Date.now()}`
@@ -120,7 +139,14 @@ export const placeOrder = async (req, res) => {
 export const verifyPayment = async (req, res) => {
     try {
         const { razorpay_payment_id, orderId } = req.body
-        const payment = await instance.payments.fetch(razorpay_payment_id)
+        const razorPay = getRazorPayInstance()
+        if (!razorPay) {
+            return res.status(503).json({
+                message: "Online payments are not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in the backend environment."
+            })
+        }
+
+        const payment = await razorPay.payments.fetch(razorpay_payment_id)
         if (!payment || payment.status != "captured") {
             return res.status(400).json({ message: "payment not captured" })
         }
